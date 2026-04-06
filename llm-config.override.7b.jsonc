@@ -1,0 +1,89 @@
+// Optimized config for lightweight 7B-14B vision model via LM Studio
+// Use: cp llm-config.override.7b.jsonc llm-config.override.jsonc
+//
+// Recommended models (in order of preference):
+//   1. Qwen2.5-VL-7B-Instruct (MLX) - best balance of speed and quality
+//   2. Qwen2-VL-7B-Instruct (MLX) - slightly older but well-tested
+//   3. InternVL2.5-8B (MLX) - alternative if Qwen unavailable
+//
+// For 14B option:
+//   1. Qwen2.5-VL-14B-Instruct (not MLX, use GGUF Q4_K_M)
+//
+// Expected performance on M4 Pro 96GB:
+//   - ~3-8s per cortex call (vision + structured output)
+//   - ~2-5s per planner/orchestrator call (text only)
+//   - Total step time: ~5-15s (3-4x faster than 32B)
+//
+// LM Studio settings:
+//   - Context length: 4096 (7B models work well with shorter context)
+//   - GPU layers: all
+//   - Flash attention: enabled
+//
+// Trade-offs vs 32B:
+//   - Faster inference (3-4x)
+//   - May miss complex UI patterns or make targeting errors
+//   - Works well for simple flows (login, navigation, form filling)
+//   - May struggle with complex multi-step reasoning
+//
+// IMPORTANT: Change the model name below to match what's loaded in LM Studio.
+// The name must exactly match the model identifier shown in LM Studio.
+{
+  "planner": {
+    "provider": "openai",
+    "model": "qwen2.5-vl-7b-instruct",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen2.5-vl-7b-instruct"
+    }
+  },
+  "orchestrator": {
+    "provider": "openai",
+    "model": "qwen2.5-vl-7b-instruct",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen2.5-vl-7b-instruct"
+    }
+  },
+  "cortex": {
+    "provider": "openai",
+    "model": "qwen2.5-vl-7b-instruct",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen2.5-vl-7b-instruct"
+    }
+  },
+  "executor": {
+    "provider": "openai",
+    "model": "qwen2.5-vl-7b-instruct",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen2.5-vl-7b-instruct"
+    }
+  },
+  "contextor": {
+    "provider": "openai",
+    "model": "qwen2.5-vl-7b-instruct",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen2.5-vl-7b-instruct"
+    }
+  },
+  "utils": {
+    "hopper": {
+      "provider": "openai",
+      "model": "qwen2.5-vl-7b-instruct",
+      "fallback": {
+        "provider": "openai",
+        "model": "qwen2.5-vl-7b-instruct"
+      }
+    },
+    "outputter": {
+      "provider": "openai",
+      "model": "qwen2.5-vl-7b-instruct",
+      "fallback": {
+        "provider": "openai",
+        "model": "qwen2.5-vl-7b-instruct"
+      }
+    }
+  }
+}

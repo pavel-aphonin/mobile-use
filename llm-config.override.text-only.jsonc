@@ -1,0 +1,88 @@
+// Config for TEXT-ONLY mode (no vision model required).
+// Use with: MOBILE_USE_TEXT_ONLY=true
+//
+// Use: cp llm-config.override.text-only.jsonc llm-config.override.jsonc
+//
+// In this mode, cortex receives ONLY the UI hierarchy (accessibility tree)
+// as text, without screenshots. This allows using any text-only LLM,
+// which are typically much faster and can run at larger batch sizes.
+//
+// Recommended models for LM Studio:
+//   - Qwen3-8B (MLX) - fast, good instruction following
+//   - Qwen3-14B (MLX) - better reasoning
+//   - Qwen3-32B (MLX) - non-VL version, faster than VL variant
+//   - Llama-3.1-8B-Instruct (MLX)
+//   - Gemma-3-12B-Instruct (MLX)
+//
+// Expected performance on M4 Pro 96GB:
+//   - Qwen3-8B: ~1-3s per step (!!!)
+//   - Qwen3-14B: ~2-5s per step
+//   - Qwen3-32B (non-VL): ~5-10s per step
+//
+// Trade-offs:
+//   - No visual context (colors, icons, images, visual layout)
+//   - Relies entirely on accessibility labels/types/frames
+//   - Works great for apps with good testID/labels (like your TestApp)
+//   - May fail on apps with poor accessibility (image-only buttons, etc.)
+//
+// IMPORTANT: Change the model name to match what's loaded in LM Studio.
+{
+  "planner": {
+    "provider": "openai",
+    "model": "qwen3-8b",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen3-8b"
+    }
+  },
+  "orchestrator": {
+    "provider": "openai",
+    "model": "qwen3-8b",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen3-8b"
+    }
+  },
+  "cortex": {
+    "provider": "openai",
+    "model": "qwen3-8b",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen3-8b"
+    }
+  },
+  "executor": {
+    "provider": "openai",
+    "model": "qwen3-8b",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen3-8b"
+    }
+  },
+  "contextor": {
+    "provider": "openai",
+    "model": "qwen3-8b",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen3-8b"
+    }
+  },
+  "utils": {
+    "hopper": {
+      "provider": "openai",
+      "model": "qwen3-8b",
+      "fallback": {
+        "provider": "openai",
+        "model": "qwen3-8b"
+      }
+    },
+    "outputter": {
+      "provider": "openai",
+      "model": "qwen3-8b",
+      "fallback": {
+        "provider": "openai",
+        "model": "qwen3-8b"
+      }
+    }
+  }
+}

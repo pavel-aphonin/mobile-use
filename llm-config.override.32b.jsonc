@@ -1,0 +1,80 @@
+// Optimized config for Qwen3-VL-32B-Instruct (MLX) via LM Studio
+// Use: cp llm-config.override.32b.jsonc llm-config.override.jsonc
+//
+// All agents point to the same local model via OpenAI-compatible API.
+// With DirectExecutorNode enabled, the executor LLM call is bypassed,
+// so only cortex + planner + orchestrator actually invoke the model.
+//
+// Expected performance on M4 Pro 96GB:
+//   - ~15-30s per cortex call (vision + structured output)
+//   - ~5-10s per planner/orchestrator call (text only)
+//   - Total step time: ~20-40s (down from 60-90s with dual LLM calls)
+//
+// LM Studio settings for optimal performance:
+//   - Context length: 8192 (keep small for faster prefill)
+//   - GPU layers: all (MLX handles this)
+//   - Temperature: leave at server defaults, overridden per-agent below
+{
+  "planner": {
+    "provider": "openai",
+    "model": "qwen3-vl-32b-instruct-mlx",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen3-vl-32b-instruct-mlx"
+    }
+  },
+  "orchestrator": {
+    "provider": "openai",
+    "model": "qwen3-vl-32b-instruct-mlx",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen3-vl-32b-instruct-mlx"
+    }
+  },
+  "cortex": {
+    "provider": "openai",
+    "model": "qwen3-vl-32b-instruct-mlx",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen3-vl-32b-instruct-mlx"
+    }
+  },
+  "executor": {
+    // With MOBILE_USE_DIRECT_EXECUTOR=true (default), this is only used
+    // as fallback when direct parsing fails. Rarely invoked.
+    "provider": "openai",
+    "model": "qwen3-vl-32b-instruct-mlx",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen3-vl-32b-instruct-mlx"
+    }
+  },
+  "contextor": {
+    // Contextor rarely calls LLM (only for app-lock verification).
+    // Safe to keep the same model.
+    "provider": "openai",
+    "model": "qwen3-vl-32b-instruct-mlx",
+    "fallback": {
+      "provider": "openai",
+      "model": "qwen3-vl-32b-instruct-mlx"
+    }
+  },
+  "utils": {
+    "hopper": {
+      "provider": "openai",
+      "model": "qwen3-vl-32b-instruct-mlx",
+      "fallback": {
+        "provider": "openai",
+        "model": "qwen3-vl-32b-instruct-mlx"
+      }
+    },
+    "outputter": {
+      "provider": "openai",
+      "model": "qwen3-vl-32b-instruct-mlx",
+      "fallback": {
+        "provider": "openai",
+        "model": "qwen3-vl-32b-instruct-mlx"
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import os
 from collections.abc import Sequence
 from typing import Literal
 
@@ -6,8 +7,10 @@ from langgraph.constants import END, START
 from langgraph.graph import StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from minitap.mobile_use.agents.context_trimmer import LoopDetector, trim_thoughts
 from minitap.mobile_use.agents.contextor.contextor import ContextorNode
 from minitap.mobile_use.agents.cortex.cortex import CortexNode
+from minitap.mobile_use.agents.executor.direct_executor import DirectExecutorNode
 from minitap.mobile_use.agents.executor.executor import ExecutorNode
 from minitap.mobile_use.agents.executor.tool_node import ExecutorToolNode
 from minitap.mobile_use.agents.orchestrator.orchestrator import OrchestratorNode
@@ -30,9 +33,32 @@ from minitap.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+# Global loop detector instance (per graph execution)
+_loop_detector: LoopDetector | None = None
+
+
+def _get_loop_detector() -> LoopDetector:
+    global _loop_detector
+    if _loop_detector is None:
+        max_repeats = int(os.environ.get("MOBILE_USE_LOOP_MAX_REPEATS", "3"))
+        _loop_detector = LoopDetector(max_repeats=max_repeats)
+    return _loop_detector
+
+
+def _reset_loop_detector():
+    global _loop_detector
+    _loop_detector = None
+
 
 def convergence_node(state: State):
-    """Convergence point for parallel execution paths."""
+    """Convergence point for parallel execution paths. Also trims context."""
+    # Apply context trimming to keep prompt size bounded
+    trimmed = trim_thoughts(state.agents_thoughts)
+    if len(trimmed) < len(state.agents_thoughts):
+        logger.info(
+            f"Context trimmer: {len(state.agents_thoughts)} thoughts -> {len(trimmed)}"
+        )
+        return {"agents_thoughts": trimmed}
     return {}
 
 
@@ -53,6 +79,17 @@ def convergence_gate(
     if not get_current_subgoal(state.subgoal_plan):
         logger.info("No subgoal running, ending the goal")
         return "end"
+
+    # Loop detection check
+    detector = _get_loop_detector()
+    loop_info = detector.check_and_record(
+        ui_hierarchy=state.latest_ui_hierarchy,
+        structured_decisions=state.structured_decisions,
+    )
+    if loop_info:
+        logger.warning(f"Loop detected: {loop_info['message']}")
+        # Force replan to break out of the loop
+        return "replan"
 
     return "continue"
 
@@ -98,6 +135,9 @@ def post_executor_gate(
 
 
 async def get_graph(ctx: MobileUseContext) -> CompiledStateGraph:
+    # Reset loop detector for each new graph execution
+    _reset_loop_detector()
+
     graph_builder = StateGraph(State)
 
     ## Define nodes
@@ -108,7 +148,16 @@ async def get_graph(ctx: MobileUseContext) -> CompiledStateGraph:
 
     graph_builder.add_node("cortex", CortexNode(ctx))
 
-    graph_builder.add_node("executor", ExecutorNode(ctx))
+    # Use DirectExecutorNode to bypass LLM call when possible
+    use_direct = os.environ.get("MOBILE_USE_DIRECT_EXECUTOR", "true").lower() in (
+        "true", "1", "yes",
+    )
+    if use_direct:
+        logger.info("Using DirectExecutorNode (LLM bypass enabled)")
+        graph_builder.add_node("executor", DirectExecutorNode(ctx))
+    else:
+        logger.info("Using original LLM-based ExecutorNode")
+        graph_builder.add_node("executor", ExecutorNode(ctx))
 
     executor_wrappers = list(EXECUTOR_WRAPPERS_TOOLS)
     if ctx.video_recording_enabled:

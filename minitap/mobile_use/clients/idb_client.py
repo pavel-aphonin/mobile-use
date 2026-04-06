@@ -404,6 +404,20 @@ class IdbClientWrapper:
             return None
 
     async def describe_all(self) -> list[dict[str, Any]] | None:
+        # Use gRPC API directly instead of shelling out to `idb` CLI
+        # (which may not be installed). Falls back to CLI if gRPC fails.
+        if self._client is not None:
+            try:
+                accessibility_info = await self._client.accessibility_info(
+                    point=None, nested=True
+                )
+                if accessibility_info and accessibility_info.json:
+                    parsed = json.loads(accessibility_info.json)
+                    return parsed if isinstance(parsed, list) else [parsed]
+            except Exception as e:
+                logger.debug(f"gRPC describe_all failed, trying CLI: {e}")
+
+        # Fallback to CLI
         try:
             cmd = ["idb", "ui", "describe-all", "--udid", self.udid, "--json"]
             process = await asyncio.create_subprocess_exec(

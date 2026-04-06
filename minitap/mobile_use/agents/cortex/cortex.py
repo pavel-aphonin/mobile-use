@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 from jinja2 import Template
@@ -74,7 +75,13 @@ class CortexNode:
                 else ""
             ),
         ]
-        for thought in state.agents_thoughts:
+        # Limit agent thoughts to the most recent to control context size.
+        # Reduced from 10 to 5 for local model performance (shorter prefill).
+        max_cortex_thoughts = int(
+            os.environ.get("MOBILE_USE_CORTEX_THOUGHTS", "5")
+        )
+        recent_thoughts = state.agents_thoughts[-max_cortex_thoughts:]
+        for thought in recent_thoughts:
             messages.append(AIMessage(content=thought))
 
         if state.latest_ui_hierarchy:
@@ -82,12 +89,20 @@ class CortexNode:
             ui_hierarchy_str = json.dumps(ui_hierarchy_dict, indent=2, ensure_ascii=False)
             messages.append(HumanMessage(content="Here is the UI hierarchy:\n" + ui_hierarchy_str))
 
-        if state.latest_screenshot:
+        # Text-only mode: skip screenshot to allow using non-vision models
+        # and drastically reduce prompt size. The UI hierarchy alone is
+        # sufficient for apps with good accessibility labels (like TestApp).
+        text_only = os.environ.get("MOBILE_USE_TEXT_ONLY", "false").lower() in (
+            "true", "1", "yes",
+        )
+        if state.latest_screenshot and not text_only:
             controller = create_device_controller(self.ctx)
             compressed_image_base64 = controller.get_compressed_b64_screenshot(
                 state.latest_screenshot
             )
             messages.append(get_screenshot_message_for_llm(compressed_image_base64))
+        elif text_only:
+            logger.info("Text-only mode: skipping screenshot")
 
         llm = get_llm(ctx=self.ctx, name="cortex", temperature=1).with_structured_output(
             CortexOutput
